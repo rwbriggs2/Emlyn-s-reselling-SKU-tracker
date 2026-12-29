@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Resale SKU tracker</title>
+<meta name="description" content="Stock and order tracker for reselling on Vinted, eBay, Mercari, Depop and Facebook Marketplace.">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#ffcf24">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SKU tracker">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16150f);--ink:light-dark(#17150e,#f6f3e6);--soft:light-dark(#5f5b4d,#b7b19c);--line:light-dark(#dedbd0,#3a372a);--panel:light-dark(#f5f4ef,#232118);--tag:light-dark(#ffcf24,#e9b80f);--act:light-dark(#1b46c9,#9db4ff);--actink:light-dark(#fff,#10142a);--hot:light-dark(#c4271b,#ff9384)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,Arial,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3,p{margin:0}h1{font-size:32px;line-height:1.05;font-weight:800}h2{font-size:21px;line-height:1.2;font-weight:800}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:1.5px solid var(--ink);border-radius:8px;background:none;font-weight:600;cursor:pointer}
+button.go{background:var(--act);border-color:var(--act);color:var(--actink)}button.bad{color:var(--hot);border-color:var(--hot)}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:1.5px solid var(--ink);border-radius:8px;font-weight:600;cursor:pointer;position:relative}.btn:focus-within{outline:3px solid var(--act);outline-offset:2px}.btn input{position:absolute;inset:0;opacity:0;min-height:0;padding:0;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.w{max-width:960px;margin:auto;padding-inline:16px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.soft{color:var(--soft);font-size:14px}.hot{color:var(--hot);font-weight:600}
+[hidden]{display:none!important}
+.s-vinted{--p:#007782}.s-ebay{--p:#4b7a00}.s-mercari{--p:#7a3fc4}.s-depop{--p:#cf1f1a}.s-facebook{--p:#1664d9}.s-other{--p:#66614f}
+.site{display:inline-block;background:var(--p);color:#fff;font-weight:600;font-size:13px;line-height:1.4;padding:1px 8px;border-radius:4px;margin:2px 4px 2px 0;white-space:nowrap}
+button.fill{background:var(--p);border-color:var(--p);color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--tag);color:#17150e;padding-block:22px 20px}
+header .w{display:grid;gap:16px}header button{border-color:#17150e}header button.go{background:#17150e;color:#fff}
+#sum{font-size:17px}header[class]{background:var(--p);color:#fff}header[class] #bSale{border-color:#fff}
+@media(min-width:640px){header .w{grid-template-columns:1fr auto;align-items:center}}
+#note{background:var(--panel);padding-block:10px;font-size:14px}
+</style>
+<header><div class="w"><div><h1>Resale SKU tracker</h1><p id="sum">Loading your stock…</p></div>
+<div class="row"><button class="go" id="bAdd" data-a="add" disabled>Add item</button><button id="bSale" data-a="pick" disabled>Record sale</button></div></div></header>
+<div id="note" hidden role="status"><div class="w" id="noteT"></div></div>
+
+<style>
+nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
+nav .w{display:grid;grid-template-columns:repeat(5,1fr);padding-inline:2px}
+nav button{font-size:clamp(13px,3.7vw,16px);border:0;border-radius:0;min-height:60px;padding:6px 2px;color:var(--soft);border-top:4px solid transparent}
+nav button[aria-current=page]{color:var(--ink);border-top-color:var(--tag);font-weight:800}
+main{padding-block:22px}section>h2{margin-bottom:6px}.grp{margin-bottom:30px}
+.it{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding-block:12px;border-top:1px solid var(--line)}
+.it .pic,.it img{width:52px;height:52px;border-radius:6px;object-fit:cover;background:var(--panel);display:grid;place-items:center;font-weight:800;font-size:13px;color:var(--soft)}
+.it .open{all:unset;cursor:pointer;display:block;overflow-wrap:anywhere}.it .open:focus-visible{outline:3px solid var(--act)}
+.sku{display:inline-block;background:var(--tag);color:#17150e;font-weight:800;font-size:14px;padding:1px 7px;border-radius:4px;white-space:nowrap}
+.nm{font-weight:600;display:block;margin-block:3px 1px}.end{text-align:end;font-weight:600}
+@media(max-width:520px){.it.act{grid-template-columns:52px minmax(0,1fr)}.it.act .end{grid-column:2;text-align:start}}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-block:12px;scrollbar-width:none}.chips button{flex:none;min-height:44px;padding:6px 14px;border-color:var(--line)}.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input,select,textarea{width:100%;min-height:46px;padding:9px 11px;border:1.5px solid var(--soft);border-radius:8px;background:var(--bg);font-size:16px}
+.find{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:8px}
+.chips button[class]{border-color:var(--p)}.chips button[class]::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--p);margin-right:7px}.chips button[class][aria-pressed=true]{background:var(--p);border-color:var(--p);color:#fff}.chips button[class][aria-pressed=true]::before{background:#fff}
+.sp{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:12px;align-items:center}
+select[class]{border:3px solid var(--p);font-weight:600}
+.empty{display:grid;gap:18px;justify-items:start;padding-block:12px 24px}
+.bigtag{background:var(--tag);color:#17150e;border-radius:14px;padding:22px 24px 20px 64px;position:relative;width:min(100%,400px)}
+.bigtag::before{content:"";position:absolute;left:22px;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;background:var(--bg)}
+.bigtag b{display:block;font-size:clamp(36px,11vw,52px);line-height:1.05;font-weight:800;overflow-wrap:anywhere}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:18px;margin-block:16px 26px}.figs b{display:block;font-size:30px;line-height:1.1;font-weight:800}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:10px;align-items:center;padding-block:7px}.bar i.fill{background:var(--p)!important}.bar i{display:block;height:22px;background:var(--tag);border-radius:3px;min-width:2px}
+</style>
+<main class="w">
+<section id="v-todo"></section>
+<section id="v-stock" hidden><h2>Stock</h2><div class="find"><input id="qS" type="search" placeholder="SKU, name, brand, bin" aria-label="Search stock"><select id="sort" aria-label="Sort stock"><option value="new">Newest</option><option value="old">Oldest</option><option value="sku">SKU</option><option value="loc">Location</option></select></div><div class="chips" id="cS"></div><div id="lS"></div></section>
+<section id="v-orders" hidden><h2>Orders</h2><input id="qO" type="search" placeholder="SKU, item, buyer, order no." aria-label="Search orders"><div class="chips" id="cO"></div><div class="chips" id="cP" style="padding-top:0"></div><div id="lO"></div></section>
+<section id="v-exp" hidden><div class="row" style="justify-content:space-between"><h2>Expenses</h2><button class="go" id="bExp" data-a="addExp" disabled>Add expense</button></div><div class="chips" id="cE"></div><div id="tE"></div><input id="qE" type="search" placeholder="Name, type, store, notes" aria-label="Search expenses"><div id="lE" style="margin-top:14px"></div></section>
+<section id="v-nums" hidden></section>
+</main>
+<nav><div class="w"><button data-a="tab" data-v="todo">To do</button><button data-a="tab" data-v="stock">Stock</button><button data-a="tab" data-v="orders">Orders</button><button data-a="tab" data-v="exp">Expenses</button><button data-a="tab" data-v="nums">Numbers</button></div></nav>
+
+<style>
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(100%,560px);max-width:none;max-height:92dvh;margin:auto auto 0;border-radius:16px 16px 0 0;overflow-y:auto}
+@media(min-width:640px){dialog{margin:auto;border-radius:16px}}
+dialog::backdrop{background:#000a}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:1}
+.bd{padding:16px;display:grid;gap:16px}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}.f .full{grid-column:1/-1}.f label{display:grid;gap:4px;font-size:14px;font-weight:600;align-content:start}
+.chk{display:flex!important;align-items:center;min-height:46px;gap:10px!important;font-size:16px!important}.chk input{width:24px;min-height:24px;height:24px;flex:none;accent-color:var(--act)}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;margin:0}dt{color:var(--soft)}dd{margin:0;overflow-wrap:anywhere}
+.ph{max-width:100%;max-height:260px;border-radius:10px;justify-self:start}
+#toast{position:fixed;inset:auto 16px 82px;margin:auto;max-width:460px;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:9;min-height:52px}#toast button{border-color:currentColor}
+</style>
+<dialog id="dlg" aria-labelledby="dT"></dialog>
+<script src="store.js"></script>
+<div id="toast" role="status" hidden><span id="tT"></span><button data-a="undo" id="tU">Undo</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const usd=n=>(n<0?'−':'')+'$'+Math.abs(+n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pad=n=>String(n).padStart(2,'0'),day=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const nice=s=>{const [y,m,d]=String(s||'').split('-').map(Number);return y&&m&&d?new Date(y,m-1,d).toLocaleDateString('en-US',{month:'short',day:'numeric'}):''};
+const age=t=>Math.max(0,Math.floor((Date.now()-(+t||Date.now()))/864e5));
+const BASE={TOP:'Shirts and tops',PNT:'Pants and shorts',JKT:'Jackets and coats',DRS:'Dresses and skirts',HAT:'Hats',TOY:'Toys and games',HOM:'Household',COL:'Collectibles',SHO:'Shoes',BAG:'Bags',ACC:'Accessories',OTH:'Other'};
+const PL={vinted:'Vinted',ebay:'eBay',mercari:'Mercari',depop:'Depop',facebook:'Facebook',other:'Other'},LS=Object.keys(PL).filter(p=>p!=='other'),ST=['Sold','Shipped','Accepted','Closed','Cancelled'],NEXT={Sold:'Shipped',Shipped:'Accepted',Accepted:'Closed'},DO={Sold:'Mark shipped',Shipped:'Mark accepted',Accepted:'Close order'};
+let db,assets,dl,bk,items=[],orders=[],exps=[],cats={...BASE},ready={},undo,tTimer,file=null,busy=false,opener;
+let S={tab:'todo',fS:'in',fO:'open',pO:'any',per:'month',qS:'',qO:'',qE:'',sort:'new',n:150,sheet:null,draft:null};
+
+const TYPES=['Packaging supplies','Labels and printing','Listing and promotion fees','Gas and mileage','Storage','Equipment'],types=()=>[...new Set([...TYPES,...exps.map(e=>e.type).filter(Boolean)])],PER=()=>{const n=day();return{month:['This month',n.slice(0,7)],year:['This year',n.slice(0,4)],all:['All time','']}},inPer=d=>String(d||'').startsWith(PER()[S.per][1]);
+const item=k=>items.find(i=>i.sku===k),soldQ=k=>orders.reduce((a,o)=>a+(o.sku===k&&o.status!=='Cancelled'?+o.qty||1:0),0);
+const left=i=>(+i.qty||0)-soldQ(i.sku),listed=i=>LS.filter(p=>i[p]).map(p=>PL[p]);
+const cost=o=>(item(o.sku)?.cost??o.cost??0)*(+o.qty||1),profit=o=>(+o.price||0)-(+o.fees||0)-(+o.post||0)-cost(o);
+const pic=i=>i?.photo&&/^[\w.-]+$/.test(i.photo)?`<img src="${photoUrl(i.photo)}" alt="" loading="lazy">`:`<span class="pic">${esc((i?.cat||(i?.sku||'?').split('-')[0]).slice(0,4))}</span>`;
+const say=(t,u)=>{clearTimeout(tTimer);undo=u;$('tT').textContent=t;$('tU').hidden=!u;$('toast').hidden=false;($('dlg').open?$('dlg'):document.body).append($('toast'));tTimer=setTimeout(()=>$('toast').hidden=true,7000)};
+const oops=e=>say(e?.code==='quota_exceeded'?'Storage is full. Delete some items or photos, then try again.':'That didn’t save. Check your connection and try again.');
+const run=async f=>{if(busy)return;busy=true;try{return await f()}catch(e){console.error(e);oops(e)}finally{busy=false}};
+
+const at$=(i,p)=>i.prices?.[p]??i.price??null,ask=i=>{const l=LS.filter(p=>i[p]);return [...new Set((l.length?l.map(p=>at$(i,p)):[i.price]).filter(x=>x!=null))].sort((a,b)=>a-b)};
+const tag=(p,x)=>`<span class="site s-${PL[p]?p:'other'}">${PL[p]||'Other'}${x!=null?' '+usd(x):''}</span>`,sc=p=>LS.includes(p)?`class="s-${p}"`:'';
+const iRow=(i,btn)=>{const n=left(i),l=LS.filter(p=>i[p]),a=ask(i),one=S.tab==='stock'&&i[S.fS]&&LS.includes(S.fS)?at$(i,S.fS):null,$p=one!=null?usd(one):a.length>1?'From '+usd(a[0]):a.length?usd(a[0]):'';return `<div class="it ${btn?'act':''}">${pic(i)}<button class="open" data-a="view" data-k="${esc(i.sku)}"><span class="sku">${esc(i.sku)}</span><span class="nm">${esc(i.name)}</span><span class="soft">${i.loc?'Bin '+esc(i.loc)+' ':''}${l.map(p=>tag(p,a.length>1?at$(i,p):null)).join('')||(i.loc?'· ':'')+'Not listed'}</span></button><div class="end">${btn||`${$p}<div class="${n<0?'hot':'soft'}">${n<0?'Oversold by '+-n:n?n+' left':'Sold out'}</div>`}</div></div>`};
+const oRow=(o,act)=>{const late=o.status==='Sold'&&o.shipBy&&o.shipBy<day(),i=item(o.sku);return `<div class="it act">${pic(i||o)}<button class="open" data-a="order" data-k="${esc(o.id)}"><span class="sku">${esc(o.sku)}</span><span class="nm">${esc(o.name)}</span><span class="soft">${tag(o.platform)}${esc([usd(o.price),o.qty>1&&'Qty '+o.qty,i?.loc&&o.status==='Sold'&&'Bin '+i.loc,!act&&o.status].filter(Boolean).join(' · '))}</span>${o.status==='Sold'&&o.shipBy?`<span class="${late?'hot':'soft'}" style="display:block">${late?'Late: was due ':'Ship by '}${nice(o.shipBy)}</span>`:''}</button><div class="end">${NEXT[o.status]?`<button data-a="next" data-k="${esc(o.id)}">${DO[o.status]}</button>`:nice(o.soldAt)}</div></div>`};
+const grp=(t,s,rows)=>rows.length?`<div class="grp"><h2>${t} (${rows.length})</h2><p class="soft" style="margin-bottom:10px">${s}</p>${rows.join('')}</div>`:'';
+
+const last=()=>{try{return +localStorage.getItem('lastBackup')||0}catch{return 0}},pickBk=`<label class="btn">Restore a backup<input type="file" class="bk" accept=".json,application/json"></label>`;
+function todo(){
+ if(!items.length&&!orders.length){$('v-todo').innerHTML=`<div class="empty"><div class="bigtag"><b>JKT-0014</b><span>Example: the 14th jacket you added</span></div><h2>Give your first item a SKU</h2><p>Add an item and it gets the next number in its category. Write that SKU on the bag or box, and put it in your listing so every order leads you back to the right bin.</p><button class="go" data-a="add" ${ready.items?'':'disabled'}>Add first item</button><p class="soft">Moving from another phone?</p>${pickBk}</div>`;return}
+ const by=s=>orders.filter(o=>o.status===s).sort((a,b)=>(a.shipBy||'9').localeCompare(b.shipBy||'9')||String(a.soldAt).localeCompare(String(b.soldAt)));
+ const down=items.filter(i=>left(i)<=0).flatMap(i=>LS.filter(p=>i[p]).map(p=>iRow(i,`<button class="fill s-${p}" data-a="down" data-k="${esc(i.sku)}" data-p="${p}">${PL[p]} listing removed</button>`)));
+ const h=grp('Take down now','Sold out, but still marked as listed. Remove these so nobody buys something you no longer have.',down)
+ +grp('Ship','Sold and waiting to go out.',by('Sold').map(o=>oRow(o,1)))
+ +grp('With the buyer','Shipped. Mark accepted once the buyer confirms or delivery is complete.',by('Shipped').map(o=>oRow(o,1)))
+ +grp('Close out','Accepted. Close once the money reaches you.',by('Accepted').map(o=>oRow(o,1)))
+ +grp('Ready to list','In stock, but not on any site yet.',items.filter(i=>left(i)>0&&!listed(i).length).map(i=>iRow(i)));
+ const due=items.length>=5&&age(last()||1)>=14?`<div class="grp"><h2>Back up your stock</h2><p class="soft" style="margin-bottom:10px">${last()?'Your last backup was '+age(last())+' days ago.':'You haven’t made a backup yet.'} Everything is saved only on this device.</p><button data-a="backup">Save full backup</button></div>`:'';
+ $('v-todo').innerHTML=due+h||'<h2>Nothing to do</h2><p class="soft">Everything in stock is listed and every order is closed.</p>'}
+
+const chips=(id,key,o)=>$(id).innerHTML=Object.entries(o).map(([k,[t,n]])=>`<button ${sc(k)} data-a="chip" data-key="${key}" data-v="${k}" aria-pressed="${S[key]===k}">${t} ${n}</button>`).join('');
+const hit=(q,...a)=>{const t=a.join(' ').toLowerCase();return q.toLowerCase().split(/\s+/).every(w=>t.includes(w))};
+const more=(n)=>n>S.n?`<button data-a="more">Show more (${n-S.n})</button>`:'';
+function stock(){
+ const F={in:['In stock',i=>left(i)>0],un:['Not listed',i=>left(i)>0&&!listed(i).length],...Object.fromEntries(LS.map(p=>[p,[PL[p],i=>i[p]]])),multi:['On 2 or more',i=>listed(i).length>1],out:['Sold out',i=>left(i)<=0],all:['All',()=>true]};
+ chips('cS','fS',Object.fromEntries(Object.entries(F).map(([k,[t,f]])=>[k,[t,items.filter(f).length]])));
+ const s={new:(a,b)=>b.at-a.at,old:(a,b)=>a.at-b.at,sku:(a,b)=>a.sku.localeCompare(b.sku),loc:(a,b)=>(a.loc||'~').localeCompare(b.loc||'~',undefined,{numeric:true})}[S.sort];
+ const r=items.filter(i=>F[S.fS][1](i)&&hit(S.qS,i.sku,i.name,i.brand,i.size,i.loc,i.notes,cats[i.cat])).sort(s);
+ $('lS').innerHTML=r.slice(0,S.n).map(i=>iRow(i)).join('')+more(r.length)||'<p class="soft">No items match. Try another filter or search.</p>'}
+function ords(){
+ const F={open:['Open',o=>!!NEXT[o.status]],Closed:['Closed',o=>o.status==='Closed'],Cancelled:['Cancelled',o=>o.status==='Cancelled'],all:['All',()=>true]};
+ chips('cO','fO',Object.fromEntries(Object.entries(F).map(([k,[t,f]])=>[k,[t,orders.filter(f).length]])));
+ const at=orders.filter(F[S.fO][1]);chips('cP','pO',Object.fromEntries(['any',...LS].map(p=>[p,[PL[p]||'All sites',p==='any'?at.length:at.filter(o=>o.platform===p).length]])));
+ const r=at.filter(o=>(S.pO==='any'||o.platform===S.pO)&&hit(S.qO,o.sku,o.name,o.buyer,o.ref,o.track,PL[o.platform])).sort((a,b)=>String(b.soldAt).localeCompare(String(a.soldAt))||b.at-a.at);
+ $('lO').innerHTML=r.slice(0,S.n).map(o=>oRow(o)).join('')+more(r.length)||'<p class="soft">No orders here yet. Use Record sale when something sells.</p>'}
+const b2=k=>{const p=Object.keys(PL).find(p=>PL[p]===k&&p!=='other');return p?'fill s-'+p:''};
+const bars=(m)=>{const e=Object.entries(m).sort((a,b)=>b[1]-a[1]),x=Math.max(1,...e.map(y=>Math.abs(y[1])));return e.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><i class="${b2(k)}" style="width:${Math.max(0,v)/x*100}%"></i><b>${usd(v)}</b></div>`).join('')};
+function expenses(){
+ const a=exps.filter(e=>inPer(e.date)),m=a.reduce((m,e)=>(m[e.type]=(m[e.type]||0)+(+e.amount||0),m),{}),t=a.reduce((x,e)=>x+(+e.amount||0),0);
+ $('cE').innerHTML=Object.entries(PER()).map(([k,[t]])=>`<button data-a="chip" data-key="per" data-v="${k}" aria-pressed="${S.per===k}">${t}</button>`).join('');
+ $('tE').innerHTML=a.length?`<div class="figs"><div><b>${usd(t)}</b>Spent</div></div><div class="grp">${bars(m)}</div>`:'';$('qE').hidden=!exps.length;
+ const r=a.filter(e=>hit(S.qE,e.name,e.type,e.store,e.notes)).sort((x,y)=>String(y.date).localeCompare(String(x.date))||y.at-x.at);
+ $('lE').innerHTML=r.slice(0,S.n).map(e=>`<div class="it"><span class="pic">${nice(e.date)}</span><button class="open" data-a="exp" data-k="${esc(e.id)}"><span class="nm">${esc(e.name)}</span><span class="soft">${esc([e.type,e.store,e.photo&&'Receipt saved'].filter(Boolean).join(' · '))}</span></button><div class="end">${usd(e.amount)}</div></div>`).join('')+more(r.length)||`<p class="soft">${exps.length?'No expenses match. Try another time range or search.':'Add what you spend on mailers, boxes, tape, labels, gas or anything else. It’s taken off your profit in Numbers.'}</p>`}
+function nums(){
+ const P=PER(),live=orders.filter(o=>o.status!=='Cancelled'&&inPer(o.soldAt)),spent=exps.filter(e=>inPer(e.date)).reduce((t,e)=>t+(+e.amount||0),0),sum=(a,f)=>a.reduce((t,x)=>t+f(x),0),inn=items.filter(i=>left(i)>0);
+ const no=live.filter(o=>(item(o.sku)?.cost??o.cost)==null).length;
+ const g=f=>live.reduce((m,o)=>(m[f(o)]=(m[f(o)]||0)+profit(o),m),{}),old=inn.filter(i=>age(i.at)>=60).sort((a,b)=>a.at-b.at);
+ $('v-nums').innerHTML=`<h2>Numbers</h2><div class="chips">${Object.entries(P).map(([k,[t]])=>`<button data-a="chip" data-key="per" data-v="${k}" aria-pressed="${S.per===k}">${t}</button>`).join('')}</div>
+ <div class="figs"><div><b>${usd(sum(live,profit)-spent)}</b>Profit after expenses</div><div><b>${usd(sum(live,o=>+o.price||0))}</b>Sales</div><div><b>${usd(spent)}</b>Expenses</div><div><b>${sum(live,o=>+o.qty||1)}</b>Items sold</div></div>
+ <p class="soft" style="margin-bottom:22px">Your sales made ${usd(sum(live,profit))} after fees, postage and item cost. Expenses come off that.${no?` <span class="hot">${no} ${no===1?'order has':'orders have'} no item cost, so profit is overstated.</span>`:''}</p>
+ ${live.length?`<div class="grp"><h2>Profit by site, before expenses</h2>${bars(g(o=>PL[o.platform]||'Other'))}</div><div class="grp"><h2>Profit by category, before expenses</h2>${bars(g(o=>cats[item(o.sku)?.cat??o.cat??o.sku.split('-')[0]]||'Other'))}</div>`:''}
+ <div class="grp"><h2>On the shelf now</h2><div class="figs"><div><b>${sum(inn,left)}</b>Units in stock</div><div><b>${usd(sum(inn,i=>left(i)*(i.cost||0)))}</b>What you paid</div><div><b>${usd(sum(inn,i=>left(i)*(ask(i)[0]||0)))}</b>Asking price, at the lowest listed</div></div></div>
+ ${old.length?`<div class="grp"><h2>In stock 60 days or more (${old.length})</h2><p class="soft" style="margin-bottom:10px">Consider a price drop or a fresh listing.</p>${old.slice(0,20).map(i=>iRow(i)).join('')}</div>`:''}
+ <div class="grp"><h2>Back up</h2><p class="soft" style="margin-bottom:10px">Everything is saved only on this device. A full backup includes photos and can be restored on any phone or computer. ${last()?'Last backup: '+nice(day(new Date(last())))+'.':'<span class="hot">No backup yet.</span>'}</p><div class="row" style="margin-bottom:22px"><button class="go" data-a="backup">Save full backup</button>${pickBk}</div><p class="soft" style="margin-bottom:10px">Spreadsheet copies, for Excel or Google Sheets. These can’t be restored.</p><div class="row"><button data-a="csv" data-v="items">${dl?'Download':'Copy'} stock</button><button data-a="csv" data-v="orders">${dl?'Download':'Copy'} orders</button><button data-a="csv" data-v="expenses">${dl?'Download':'Copy'} expenses</button></div></div>`}
+function draw(){
+ for(const t of ['todo','stock','orders','exp','nums'])$('v-'+t).hidden=S.tab!==t;
+ document.querySelectorAll('nav button').forEach(b=>b.dataset.v===S.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ ({todo,stock,orders:ords,exp:expenses,nums})[S.tab]();
+ const on=S.tab==='stock'?S.fS:S.tab==='orders'?S.pO:'',H=document.querySelector('header');LS.includes(on)?H.className='s-'+on:H.removeAttribute('class');
+ if(ready.items&&ready.orders){const u=items.reduce((a,i)=>a+Math.max(0,left(i)),0),s=orders.filter(o=>o.status==='Sold').length;$('sum').textContent=items.length?`${u} in stock, ${s} to ship`:'All your listings in one place'}}
+
+/* sheets */
+const inp=(n,l,a='',c='')=>`<label class="${c}">${l}<input name="${n}" id="f-${n}" ${a}></label>`,mon='type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00"',cnt='type="number" inputmode="numeric" step="1" min="1"';
+const nextNo=c=>items.reduce((m,i)=>Math.max(m,+(i.sku.match('^'+c+'-(\\d{1,6})$')?.[1]||0)),0)+1,mk=(c,n)=>c+'-'+String(n).padStart(4,'0');
+function sheet(t,k,pre){
+ S.sheet={t,k};file=null;const d=$('dlg');let T='',B='',v={};
+ if(t==='item'){const i=k?item(k):null;if(k&&!i)return close();T=i?'Edit '+esc(k):'Add item';v=i?{...i,...Object.fromEntries(LS.map(p=>['pr_'+p,i.prices?.[p]])),nsku:k}:{cat:'TOP',qty:1};
+  B=`<form class="bd" id="form"><div class="f">${inp('name','Item name','required maxlength="120" placeholder="Levi’s 501 jeans, blue"','full')}
+  <label class="full">Category<select name="cat" id="f-cat">${Object.entries(cats).map(([c,n])=>`<option value="${esc(c)}">${esc(n)} (${esc(c)})</option>`).join('')}<option value="+">Add a category…</option></select></label><div class="f full" id="nc" hidden>${inp('cname','New category name','maxlength="30" placeholder="Vintage"')}${inp('ccode','Three-letter code','maxlength="3" placeholder="VTG" autocapitalize="characters"')}</div><label class="full">SKU<input name="nsku" id="f-nsku" maxlength="20" autocapitalize="characters" autocomplete="off" spellcheck="false"><span class="soft" id="nx"></span></label>
+  ${inp('brand','Brand','maxlength="60"')}${inp('size','Size','maxlength="30"')}${inp('cost','What you paid, each',mon)}${inp('price','Usual price, each',mon)}${inp('qty','Total quantity',cnt+' required')}${inp('loc','Bin or shelf','maxlength="30" placeholder="A3"')}
+  <div class="full"><b>Listed on, and price there</b><p class="soft">Leave a price blank to use the usual price.</p></div>${LS.map(p=>`<div class="sp"><label class="chk"><input type="checkbox" name="${p}" id="f-${p}">${tag(p)}</label><input name="pr_${p}" id="f-pr_${p}" ${mon} aria-label="${PL[p]} price"></div>`).join('')}
+  ${assets?`<label class="full">Photo<input type="file" accept="image/*" id="f-photo">${i?.photo?'<span class="soft">Choosing a new photo replaces the current one.</span>':''}</label>`:''}
+  <label class="full">Notes<textarea name="notes" id="f-notes" rows="2" maxlength="1000" placeholder="Condition, flaws, measurements, year or edition"></textarea></label></div>
+  ${i?'<p class="soft">Total quantity counts every one you have ever had. Sold ones are taken off for you.</p>':''}<p class="hot" id="err" role="alert"></p><button class="go">${i?'Save changes':'Save and get SKU'}</button></form>`}
+ if(t==='label'){T='SKU ready';const i=item(k)||pre;B=`<div class="bd"><div class="bigtag"><b>${esc(k)}</b><span>${esc(i?.name)}</span></div><p>Write this on the bag. On eBay, paste it into the custom label (SKU) field. On the other sites, add it to the end of your description.</p><div class="row"><button class="go" data-a="copy" data-k="${esc(k)}">Copy SKU</button><button data-a="again" data-k="${esc(k)}">Add another</button><button data-a="close">Done</button></div></div>`}
+ if(t==='view'){const i=item(k);if(!i)return close();const os=orders.filter(o=>o.sku===k),n=left(i);T='Item';
+  B=`<div class="bd"><div class="bigtag"><b>${esc(k)}</b><span>${esc(i.name)}</span></div>${i.photo?pic(i).replace('<img','<img class="ph"'):''}
+  <dl><dt>In stock</dt><dd class="${n<0?'hot':''}">${n<0?'Oversold by '+-n:n+' of '+(+i.qty)}</dd>${[['Bin or shelf',i.loc],['Brand',i.brand],['Size',i.size],['Paid',i.cost!=null&&usd(i.cost)],['Usual price',i.price!=null&&usd(i.price)],['Category',cats[i.cat]],['Added',age(i.at)?age(i.at)+' days ago':'Today'],['Notes',i.notes]].filter(x=>x[1]).map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>
+  <div class="f"><b class="full">Listed on</b>${LS.map(p=>`<label class="chk"><input type="checkbox" data-a="list" data-k="${esc(k)}" data-p="${p}" id="l-${p}" ${i[p]?'checked':''}>${tag(p)}${at$(i,p)!=null?usd(at$(i,p)):''}</label>`).join('')}</div>
+  <div class="row"><button class="go" data-a="sell" data-k="${esc(k)}" ${n>0?'':'disabled'}>Record sale</button><button data-a="edit" data-k="${esc(k)}">Edit</button><button data-a="copy" data-k="${esc(k)}">Copy SKU</button><button class="bad" data-a="delItem" data-k="${esc(k)}">Delete</button></div>
+  ${os.length?`<div><h2>Orders</h2>${os.map(o=>oRow(o)).join('')}</div>`:''}</div>`}
+ if(t==='exp'){const e=k?exps.find(x=>x.id===k):null;if(k&&!e)return close();T=e?'Expense':'Add expense';v=e||{type:TYPES[0],date:day()};B=`<form class="bd" id="form"><div class="f">${inp('name','What you bought','required maxlength="120" placeholder="Poly mailers, 100 pack"','full')}${inp('amount','Total cost','type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required')}${inp('date','Date','type="date" required')}<label class="full">Type<select name="type" id="f-type">${types().map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')}<option value="+">Add a type…</option></select></label><label class="full" id="nt" hidden>New type name<input name="tname" id="f-tname" maxlength="40" placeholder="Dry cleaning"></label>${inp('store','Store or website','maxlength="60"','full')}${assets?`<label class="full">Receipt photo<input type="file" accept="image/*" id="f-photo">${e?.photo?'<span class="soft">Choosing a new photo replaces the current one.</span>':''}</label>`:''}<label class="full">Notes<textarea name="notes" id="f-notes" rows="2" maxlength="1000"></textarea></label></div>${e?.photo?pic(e).replace('<img','<img class="ph"'):''}<p class="soft">Postage for a single order goes on that order, so it isn’t counted twice.</p><p class="hot" id="err" role="alert"></p><div class="row"><button class="go">${e?'Save changes':'Save expense'}</button>${e?`<button type="button" data-a="dupExp" data-k="${esc(k)}">Buy again</button><button type="button" class="bad" data-a="delExp" data-k="${esc(k)}">Delete</button>`:''}</div></form>`}
+ if(t==='pick'){T='What sold?';B=`<div class="bd"><input type="search" id="qP" placeholder="SKU or name" aria-label="Find the item that sold"><div id="lP"></div></div>`}
+ if(t==='order'||t==='sell'){const o=t==='order'?orders.find(x=>x.id===k):null,i=item(o?o.sku:k);if(t==='order'?!o:!i)return close();T=o?'Order':'Record sale';
+  const pf=LS.find(p=>i?.[p])||'vinted';v=o||{platform:pf,price:at$(i,pf),qty:1,soldAt:day(),status:'Sold'};
+  B=`<form class="bd" id="form"><div><span class="sku">${esc(o?o.sku:k)}</span> <b>${esc(o?o.name:i.name)}</b></div><div class="f">
+  <label>Sold on<select name="platform" id="f-platform">${Object.entries(PL).map(([a,b])=>`<option value="${a}">${b}</option>`).join('')}</select></label><label>Status<select name="status" id="f-status">${ST.filter(s=>o||s!=='Cancelled').map(s=>`<option>${s}</option>`).join('')}</select></label>
+  ${inp('price','Sale total',mon+' required')}${inp('qty','Quantity',cnt+' required')}${inp('fees','Seller fees',mon)}${inp('post','Postage you paid',mon)}${inp('soldAt','Date sold','type="date" required')}${inp('shipBy','Ship by','type="date"')}${inp('buyer','Buyer username','maxlength="60"')}${inp('ref','Order number','maxlength="60"')}${inp('track','Tracking number','maxlength="80"','full')}</div>
+  ${o?'<p class="soft">Setting the status to Cancelled puts the item back in stock.</p>':''}<p class="hot" id="err" role="alert"></p><div class="row"><button class="go">${o?'Save changes':'Save sale'}</button>${o?`<button type="button" class="bad" data-a="delOrder" data-k="${esc(k)}">Delete order</button>`:''}</div></form>`}
+ if(t==='restore'){T='Restore this backup?';const c=x=>Object.keys(pre.docs).filter(k=>k.startsWith(x+'/')).length,sv=new Date(pre.savedAt);B=`<div class="bd"><p>It has <b>${c('items')} items</b>, <b>${c('orders')} orders</b> and <b>${c('expenses')} expenses</b>${isNaN(sv)?'':', saved '+nice(day(sv))}.</p>${items.length||orders.length||exps.length?`<p class="hot">It replaces everything here now: ${items.length} items, ${orders.length} orders and ${exps.length} expenses. This can’t be undone.</p>`:''}<div class="row"><button class="go" data-a="restore">Restore</button><button data-a="close">Cancel</button></div></div>`;v={}}
+ d.innerHTML=`<div class="hd"><h2 id="dT">${T}</h2><button data-a="close">Close</button></div>${B}`;
+ const f=$('form');if(f){for(const [n,x] of Object.entries({...v,...pre})){const e=f.elements[n];if(e)e.type==='checkbox'?e.checked=!!x:e.value=x??''}S.draft=grab(f);cat();hue();auto=t==='sell'?total():null}
+ if(t==='pick')picks();if(!d.open){opener=document.activeElement;d.showModal()}d.scrollTop=0}
+const grab=f=>Object.fromEntries([...f.elements].filter(e=>e.name).map(e=>[e.name,e.type==='checkbox'?e.checked:e.value]));
+const cat=()=>{if($('f-type'))$('nt').hidden=$('f-type').value!=='+';const c=$('f-cat');if(!c)return;$('nc').hidden=c.value!=='+';const ed=S.sheet?.k,au=c.value==='+'?'':mk(c.value,nextNo(c.value));$('f-nsku').placeholder=au;$('nx').textContent=ed?'Changing this updates past orders too. Changing the category leaves the SKU as it is.':'Leave blank to use the next number'+(au?', '+au:'')+'. Or type your own.'};
+let auto=null;const total=()=>{const x=at$(item(S.sheet.k)||{},$('f-platform').value);return x==null?'':String(Math.round(x*(+$('f-qty').value||1)*100)/100)};
+const hue=()=>{const e=$('f-platform');if(e)e.className='s-'+e.value};
+const picks=()=>{const r=items.filter(i=>left(i)>0&&hit($('qP').value,i.sku,i.name,i.brand,i.loc)).sort((a,b)=>b.at-a.at).slice(0,40);$('lP').innerHTML=r.map(i=>iRow(i).replace('data-a="view"','data-a="sell"')).join('')||'<p class="soft">Nothing in stock matches. Add the item first, then record its sale.</p>'};
+function close(){S.sheet=S.draft=null;file=null;if($('dlg').open)$('dlg').close()}
+$('dlg').addEventListener('close',()=>{S.sheet=S.draft=null;document.body.append($('toast'));opener?.isConnected&&opener.focus()});
+
+const shrink=async f=>{const u=URL.createObjectURL(f);try{const m=new Image();m.src=u;await m.decode();const r=Math.min(1,1000/Math.max(m.naturalWidth,m.naturalHeight)),c=document.createElement('canvas');c.width=m.naturalWidth*r;c.height=m.naturalHeight*r;c.getContext('2d').drawImage(m,0,0,c.width,c.height);return await new Promise((y,n)=>c.toBlob(b=>b?y(b):n(Error('photo')),'image/jpeg',.8))}finally{URL.revokeObjectURL(u)}};
+const num=x=>x===''||x==null?null:Math.round(+x*100)/100;
+// Keeps hand-typed numbers such as TOP-0050 from being handed out again later.
+const bump=async s=>{const m=s.match(/^([A-Z]{3})-(\d{1,6})$/);if(!m)return;const r=db.doc('counters/'+m[1]),c=await r.get(),n=c.exists?+c.data().n||0:0;if(+m[2]>n)await r.set({n:+m[2]})};
+// Moves an item and its orders to a new SKU, and puts everything back if a step fails.
+async function rename(old,b,to){
+ const {id,...rest}=old,doc={...rest,...b,sku:to},os=orders.filter(o=>o.sku===old.sku),done=[];
+ try{await db.doc('items/'+to).set(doc);for(const o of os){done.push(o);await db.doc('orders/'+o.id).update({sku:to})}await db.doc('items/'+old.sku).delete()}
+ catch(e){for(const o of done)await db.doc('orders/'+o.id).update({sku:old.sku}).catch(()=>{});await db.doc('items/'+to).delete().catch(()=>{});throw e}
+ items=[...items.filter(i=>i.sku!==old.sku&&i.sku!==to),{...doc,id:to}];orders=orders.map(o=>o.sku===old.sku?{...o,sku:to}:o);draw()}
+async function save(f){
+ const {t,k}=S.sheet,v=grab(f),err=m=>{$('err').textContent=m};err('');
+ if(t==='exp'){
+  const old=k?exps.find(x=>x.id===k):null,name=v.name.trim(),y=v.type==='+'?v.tname.trim():v.type;if(!name)return err('Enter what you bought.');if(!y)return err('Name the new type.');
+  let ph=old?.photo||null,lost=false;if(file&&assets)try{ph=(await assets.upload(await shrink(file))).id}catch(e){console.error(e);lost=true}
+  const b={name,amount:num(v.amount),date:v.date,type:types().find(x=>x.toLowerCase()===y.toLowerCase())||y,store:v.store.trim(),notes:v.notes.trim(),photo:ph};
+  if(old){await db.doc('expenses/'+k).update(b);if(old.photo&&old.photo!==ph)assets?.delete(old.photo).catch(()=>{})}else await db.collection('expenses').doc().set({...b,at:Date.now()});
+  close();if(!inPer(b.date))S.per='all';draw();return say(lost?'Saved, but the photo didn’t upload.':old?'Changes saved':'Expense saved')}
+ if(t==='item'){
+  const old=k?item(k):null;let c=v.cat;const want=v.nsku.trim().toUpperCase().replace(/\s+/g,'-');if(!v.name.trim())return err('Enter an item name.');
+  if(c==='+'){c=v.ccode.trim().toUpperCase();if(!/^[A-Z]{3}$/.test(c))return err('Use exactly three letters for the category code.');if(!v.cname.trim())return err('Name the new category.');if(cats[c])return err(c+' is already used for '+cats[c]+'.')}
+  if(old&&!want)return err('Enter a SKU.');
+  if(want&&want!==k){if(!/^[A-Z0-9][A-Z0-9-]*$/.test(want))return err('Use only letters, numbers and dashes in the SKU.');
+   if(item(want)||(await db.doc('items/'+want).get()).exists)return err(want+' is already used by another item.');
+   if(orders.some(o=>o.sku===want))return err(want+' is on an order for an item you deleted. Choose a different SKU.')}
+  if(old&&+v.qty<soldQ(k))return err('You have already sold '+soldQ(k)+', so the total can’t be lower than that.');
+  let ph=old?.photo||null,lost=false;if(file&&assets)try{ph=(await assets.upload(await shrink(file))).id}catch(e){console.error(e);lost=true}
+  const b={cat:c,name:v.name.trim(),brand:v.brand.trim(),size:v.size.trim(),cost:num(v.cost),price:num(v.price),prices:Object.fromEntries(LS.map(p=>[p,num(v['pr_'+p])])),qty:Math.max(1,Math.round(+v.qty)),loc:v.loc.trim(),...Object.fromEntries(LS.map(p=>[p,!!v[p]])),notes:v.notes.trim(),photo:ph};
+  if(v.cat==='+')await db.doc('cats/'+c).set({name:v.cname.trim()});
+  if(old&&want!==k){await rename(old,b,want);if(old.photo&&old.photo!==ph)assets?.delete(old.photo).catch(()=>{});await bump(want);sheet('view',want);return say('SKU is now '+want+'. Update the bag and your listings.')}
+  if(old){await db.doc('items/'+k).update(b);if(old.photo&&old.photo!==ph)assets?.delete(old.photo).catch(()=>{});sheet('view',k);return say(lost?'Saved, but the photo didn’t upload.':'Changes saved')}
+  if(want){const doc={...b,sku:want,at:Date.now()};await db.doc('items/'+want).set(doc);await bump(want);sheet('label',want,doc);return lost&&say('Saved, but the photo didn’t upload. Edit the item to try again.')}
+  const cr=db.doc('counters/'+c),cs=await cr.get();let n=Math.max(nextNo(c),(cs.exists?+cs.data().n||0:0)+1);while((await db.doc('items/'+mk(c,n)).get()).exists)n++;
+  await cr.set({n});const s=mk(c,n),doc={...b,sku:s,cat:c,at:Date.now()};await db.doc('items/'+s).set(doc);sheet('label',s,doc);if(lost)say('Saved, but the photo didn’t upload. Edit the item to try again.')
+ }else{
+  const o=t==='order'?orders.find(x=>x.id===k):null,s=o?o.sku:k,i=item(s),q=Math.max(1,Math.round(+v.qty));
+  const free=i?left(i)+(o&&o.status!=='Cancelled'?+o.qty||1:0):Infinity;
+  if(v.status!=='Cancelled'&&q>free&&(!o||q>o.qty||o.status==='Cancelled'))return err('Only '+Math.max(0,free)+' in stock.');
+  const b={platform:v.platform,status:v.status,price:num(v.price)||0,qty:q,fees:num(v.fees),post:num(v.post),soldAt:v.soldAt,shipBy:v.shipBy,buyer:v.buyer.trim(),ref:v.ref.trim(),track:v.track.trim()};
+  if(o){await db.doc('orders/'+k).update(b);close();return say('Order saved')}
+  await db.collection('orders').doc().set({...b,sku:s,name:i.name,cat:i.cat,cost:i.cost??null,at:Date.now()});
+  const gone=free-q<=0;let msg='Sale saved';
+  if(gone&&i[v.platform])await db.doc('items/'+s).update({[v.platform]:false});
+  const rest=gone?LS.filter(p=>p!==v.platform&&i[p]):[];if(rest.length)msg='Sold out. Take it down now on: '+rest.map(p=>PL[p]).join(', ')+'.';
+  close();S.tab='todo';draw();scrollTo(0,0);say(msg)}}
+
+const csv=(w)=>{const q=x=>{x=x==null?'':String(x);if(/^[=+@\t]|^-(?!\d)/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"'};
+ const R=w==='expenses'?[['Date','What','Type','Store','Cost','Notes'],...exps.map(e=>[e.date,e.name,e.type,e.store,e.amount,e.notes])]:w==='items'?[['SKU','Name','Category','Brand','Size','Bin','Paid each','Usual price',...LS.map(p=>PL[p]+' price'),'Total quantity','In stock',...LS.map(p=>'On '+PL[p]),'Added','Notes'],...items.map(i=>[i.sku,i.name,cats[i.cat],i.brand,i.size,i.loc,i.cost,i.price,...LS.map(p=>i.prices?.[p]),i.qty,left(i),...LS.map(p=>i[p]?'Yes':'No'),day(new Date(i.at)),i.notes])]:[['SKU','Name','Site','Status','Sale total','Quantity','Fees','Postage','Item cost','Profit','Date sold','Ship by','Buyer','Order number','Tracking'],...orders.map(o=>[o.sku,o.name,PL[o.platform],o.status,o.price,o.qty,o.fees,o.post,cost(o),o.status==='Cancelled'?'':profit(o).toFixed(2),o.soldAt,o.shipBy,o.buyer,o.ref,o.track])];
+ return R.map(r=>r.map(q).join(',')).join('\r\n')};
+const copy=async(t,m)=>{try{await navigator.clipboard.writeText(t);say(m)}catch{say('Copying was blocked. Select the text and copy it by hand.')}};
+const sure=(b,t)=>{if(b.dataset.ok)return true;b.dataset.ok=1;b.textContent=t;return false};
+
+let inBk=null;
+document.addEventListener('change',async e=>{const t=e.target;if(!t.matches('.bk')||!t.files[0]||!bk)return;try{inBk=bk.read(await t.files[0].text());sheet('restore',null,inBk)}catch(x){console.error(x);say('That file isn’t a backup from this app, or it’s damaged.')}t.value=''});
+const act={
+ backup:()=>run(async()=>{const b=await bk.make();try{await dl.save({filename:'sku-backup-'+day()+'.json',data:b})}catch{return say('No backup was saved.')}try{localStorage.setItem('lastBackup',Date.now())}catch{}draw();say('Backup made. Keep the file somewhere other than this device.')}),
+ restore:()=>run(async()=>{await bk.restore(inBk);inBk=null;close();S.tab='stock';S.fS='all';draw();say('Backup restored')}),
+ tab:b=>{S.tab=b.dataset.v;S.n=150;draw();scrollTo(0,0)},chip:b=>{S[b.dataset.key]=b.dataset.v;S.n=150;const w=b.parentNode.id,x=b.parentNode.scrollLeft;draw();if($(w))$(w).scrollLeft=x},more:()=>{S.n+=150;draw()},
+ addExp:()=>sheet('exp'),exp:b=>sheet('exp',b.dataset.k),dupExp:b=>{const e=exps.find(x=>x.id===b.dataset.k);sheet('exp',null,{name:e.name,amount:e.amount,type:e.type,store:e.store})},
+ delExp:b=>{if(sure(b,'Tap again to delete for good'))run(async()=>{const e=exps.find(x=>x.id===b.dataset.k);await db.doc('expenses/'+e.id).delete();if(e.photo)assets?.delete(e.photo).catch(()=>{});close();say('Expense deleted')})},
+ add:()=>sheet('item'),pick:()=>sheet('pick'),view:b=>sheet('view',b.dataset.k),edit:b=>sheet('item',b.dataset.k),order:b=>sheet('order',b.dataset.k),sell:b=>sheet('sell',b.dataset.k),close,
+ again:b=>{const i=item(b.dataset.k);sheet('item',null,i?{cat:i.cat,loc:i.loc}:{})},
+ copy:b=>copy(b.dataset.k,b.dataset.k+' copied'),
+ undo:()=>{const u=undo;$('toast').hidden=true;undo=null;u&&run(u)},
+ next:b=>run(async()=>{const o=orders.find(x=>x.id===b.dataset.k),was=o.status,r=db.doc('orders/'+o.id);await r.update({status:NEXT[was]});if($('dlg').open&&S.sheet)sheet(S.sheet.t,S.sheet.k);say(o.sku+' marked '+NEXT[was].toLowerCase(),()=>r.update({status:was}))}),
+ down:b=>run(async()=>{const r=db.doc('items/'+b.dataset.k),p=b.dataset.p;await r.update({[p]:false});say(b.dataset.k+' is off '+PL[p],()=>r.update({[p]:true}))}),
+ list:b=>run(()=>db.doc('items/'+b.dataset.k).update({[b.dataset.p]:b.checked})),
+ delItem:b=>{if(sure(b,'Tap again to delete for good'))run(async()=>{const i=item(b.dataset.k);await db.doc('items/'+i.sku).delete();if(i.photo)assets?.delete(i.photo).catch(()=>{});close();say(i.sku+' deleted. Its number won’t be reused.')})},
+ delOrder:b=>{if(sure(b,'Tap again to delete for good'))run(async()=>{await db.doc('orders/'+b.dataset.k).delete();close();say('Order deleted. The item is back in stock.')})},
+ csv:b=>run(async()=>{const t=csv(b.dataset.v),n=b.dataset.v==='items'?'stock':b.dataset.v;if(!dl)return copy(t,'Copied. Paste it into a spreadsheet.');try{await dl.save({filename:n+'-'+day()+'.csv',data:new Blob(['\ufeff'+t],{type:'text/csv'})})}catch{say('The download didn’t go through.')}})};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)act[b.dataset.a]?.(b);else if(e.target===$('dlg')&&S.sheet?.t!=='item'&&S.sheet?.t!=='sell'&&S.sheet?.t!=='exp'&&S.sheet?.t!=='order')close()});
+document.addEventListener('submit',e=>{e.preventDefault();const b=e.target.querySelector('.go');b.disabled=true;run(()=>save(e.target)).finally(()=>b.disabled=false)});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='f-photo')file=t.files[0]||null;else if(t.form?.id==='form'){if(S.sheet?.t==='sell'&&(t.id==='f-platform'||t.id==='f-qty')){const e=$('f-price'),x=total();if(e.value===''||+e.value===+auto)e.value=x;auto=x}const m=t.name?.match(/^pr_(.+)/);if(m&&t.value)t.form.elements[m[1]].checked=true;S.draft=grab(t.form);if(t.id==='f-cat'||t.id==='f-type')cat();hue()}else if(t.id==='qS'||t.id==='qO'||t.id==='qE'||t.id==='sort'){S[t.id]=t.value;S.n=150;draw()}else if(t.id==='qP')picks()});
+
+const note=t=>{$('note').hidden=!t;$('noteT').textContent=t||''};
+async function start(d){
+ if(d&&d.tab)S={...S,...d};const back=S.sheet&&{...S.sheet,draft:S.draft};S.sheet=null;for(const i of ['qS','qO','qE','sort'])$(i).value=S[i];draw();
+ const slow=setTimeout(()=>note('Your saved stock can’t be reached yet. Still trying.'),10000);
+ db=await claude.use('db');if(!db){clearTimeout(slow);$('sum').textContent='Storage isn’t available';return note('This browser is blocking storage. Turn off private browsing, then open the app again.')}
+ const fail=()=>{clearTimeout(slow);$('bAdd').disabled=$('bSale').disabled=$('bExp').disabled=true;note('The connection to your saved stock was lost. Close this page and open it again.')};
+ let once=back;
+ const sub=(c,set)=>db.collection(c).onSnapshot(s=>{set(s.docs.map(x=>({...x.data(),id:x.id})));if(!s.metadata.fromCache)ready[c]=true;if(ready.items&&ready.orders&&ready.cats&&ready.expenses){clearTimeout(slow);note('');$('bAdd').disabled=$('bSale').disabled=$('bExp').disabled=false}draw();cat();if(S.sheet?.t==='pick')picks();if(once&&ready.items&&ready.orders&&ready.cats&&ready.expenses){const b=once;once=null;if(!S.sheet)sheet(b.t,b.k,b.draft||undefined)}},fail);
+ sub('items',a=>items=a.map(i=>({...i,sku:i.id})));sub('orders',a=>orders=a);sub('expenses',a=>exps=a);sub('cats',a=>{cats={...BASE};a.forEach(c=>cats[c.id]=c.name)});
+ claude.use('assets').then(a=>assets=a);claude.use('backup').then(b=>{bk=b;draw()});claude.use('downloads').then(a=>{dl=a;draw()})}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>JSON.parse(JSON.stringify(S)));
+if(!window.claude?.use){draw();$('sum').textContent='Storage isn’t available';note('The app didn’t load fully. Check your connection, then open it again.')}
+else if(hot?.ready)hot.ready(start);else start(hot?.data)
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(console.error);
+</script></body></html>
