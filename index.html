@@ -38,7 +38,7 @@ header .w{display:grid;gap:16px}header button{border-color:#17150e}header button
 
 <style>
 nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
-nav .w{display:grid;grid-template-columns:repeat(5,1fr);padding-inline:2px}
+nav .w{display:grid;grid-template-columns:repeat(4,1fr);padding-inline:2px}
 nav button{font-size:clamp(13px,3.7vw,16px);border:0;border-radius:0;min-height:60px;padding:6px 2px;color:var(--soft);border-top:4px solid transparent}
 nav button[aria-current=page]{color:var(--ink);border-top-color:var(--tag);font-weight:800}
 main{padding-block:22px}section>h2{margin-bottom:6px}.grp{margin-bottom:30px}
@@ -62,13 +62,12 @@ select[class]{border:3px solid var(--p);font-weight:600}
 .bar{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:10px;align-items:center;padding-block:7px}.bar i.fill{background:var(--p)!important}.bar i{display:block;height:22px;background:var(--tag);border-radius:3px;min-width:2px}
 </style>
 <main class="w">
-<section id="v-todo"></section>
-<section id="v-stock" hidden><h2>Stock</h2><div class="find"><input id="qS" type="search" placeholder="SKU, name, brand, bin" aria-label="Search stock"><select id="sort" aria-label="Sort stock"><option value="new">Newest</option><option value="old">Oldest</option><option value="sku">SKU number</option><option value="loc">Location</option></select></div><div class="chips" id="cS"></div><div id="lS"></div></section>
+<section id="v-stock"><h2>Stock</h2><div class="find" id="fdS"><input id="qS" type="search" placeholder="SKU, name, brand, bin" aria-label="Search stock"><select id="sort" aria-label="Sort stock"><option value="new">Newest</option><option value="old">Oldest</option><option value="sku">SKU number</option><option value="loc">Location</option></select></div><div class="chips" id="cS"></div><div id="lS"></div></section>
 <section id="v-orders" hidden><h2>Orders</h2><input id="qO" type="search" placeholder="SKU, item, buyer, order no." aria-label="Search orders"><div class="chips" id="cO"></div><div class="chips" id="cP" style="padding-top:0"></div><div id="lO"></div></section>
 <section id="v-exp" hidden><div class="row" style="justify-content:space-between"><h2>Expenses</h2><button class="go" id="bExp" data-a="addExp" disabled>Add expense</button></div><div class="chips" id="cE"></div><div id="tE"></div><input id="qE" type="search" placeholder="Name, type, store, notes" aria-label="Search expenses"><div id="lE" style="margin-top:14px"></div></section>
 <section id="v-nums" hidden></section>
 </main>
-<nav><div class="w"><button data-a="tab" data-v="todo">To do</button><button data-a="tab" data-v="stock">Stock</button><button data-a="tab" data-v="orders">Orders</button><button data-a="tab" data-v="exp">Expenses</button><button data-a="tab" data-v="nums">Numbers</button></div></nav>
+<nav><div class="w"><button data-a="tab" data-v="stock">Stock</button><button data-a="tab" data-v="orders">Orders</button><button data-a="tab" data-v="exp">Expenses</button><button data-a="tab" data-v="nums">Numbers</button></div></nav>
 
 <style>
 dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(100%,560px);max-width:none;max-height:92dvh;margin:auto auto 0;border-radius:16px 16px 0 0;overflow-y:auto}
@@ -216,7 +215,7 @@ const age=t=>Math.max(0,Math.floor((Date.now()-(+t||Date.now()))/864e5));
 const BASE={TOP:'Shirts and tops',PNT:'Pants and shorts',JKT:'Jackets and coats',DRS:'Dresses and skirts',HAT:'Hats',TOY:'Toys and games',HOM:'Household',COL:'Collectibles',SHO:'Shoes',BAG:'Bags',ACC:'Accessories',OTH:'Other'};
 const PL={vinted:'Vinted',ebay:'eBay',mercari:'Mercari',depop:'Depop',facebook:'Facebook',other:'Other'},LS=Object.keys(PL).filter(p=>p!=='other'),ST=['Sold','Shipped','Accepted','Closed','Cancelled'],NEXT={Sold:'Shipped',Shipped:'Accepted',Accepted:'Closed'},DO={Sold:'Mark shipped',Shipped:'Mark accepted',Accepted:'Close order'};
 let db,assets,dl,bk,items=[],orders=[],exps=[],ctr=[],cats={...BASE},ready={},undo,tTimer,file=null,busy=false,opener;
-let S={tab:'todo',fS:'in',fO:'open',pO:'any',per:'month',qS:'',qO:'',qE:'',sort:'new',n:150,sheet:null,draft:null};
+let S={tab:'stock',fS:'in',fO:'open',pO:'any',per:'month',qS:'',qO:'',qE:'',sort:'new',n:150,sheet:null,draft:null};
 
 const TYPES=['Packaging supplies','Labels and printing','Listing and promotion fees','Gas and mileage','Storage','Equipment'],types=()=>[...new Set([...TYPES,...exps.map(e=>e.type).filter(Boolean)])],PER=()=>{const n=day();return{month:['This month',n.slice(0,7)],year:['This year',n.slice(0,4)],all:['All time','']}},inPer=d=>String(d||'').startsWith(PER()[S.per][1]);
 const item=k=>items.find(i=>i.sku===k),soldQ=k=>orders.reduce((a,o)=>a+(o.sku===k&&o.status!=='Cancelled'?+o.qty||1:0),0);
@@ -231,35 +230,27 @@ const at$=(i,p)=>i.prices?.[p]??i.price??null,ask=i=>{const l=LS.filter(p=>i[p])
 const tag=(p,x)=>`<span class="site s-${PL[p]?p:'other'}">${PL[p]||'Other'}${x!=null?' '+usd(x):''}</span>`,sc=p=>LS.includes(p)?`class="s-${p}"`:'';
 const iRow=(i,btn)=>{const n=left(i),l=LS.filter(p=>i[p]),a=ask(i),one=S.tab==='stock'&&i[S.fS]&&LS.includes(S.fS)?at$(i,S.fS):null,$p=one!=null?usd(one):a.length>1?'From '+usd(a[0]):a.length?usd(a[0]):'';return `<div class="it ${btn?'act':''}">${pic(i)}<button class="open" data-a="view" data-k="${esc(i.sku)}"><span class="sku">${esc(i.sku)}</span><span class="nm">${esc(i.name)}</span><span class="soft">${i.loc?'Bin '+esc(i.loc)+' ':''}${l.map(p=>tag(p,a.length>1?at$(i,p):null)).join('')||(i.loc?'· ':'')+'Not listed'}</span></button><div class="end">${btn||`${$p}<div class="${n<0?'hot':'soft'}">${n<0?'Oversold by '+-n:n?n+' left':'Sold out'}</div>`}</div></div>`};
 const oRow=(o,act)=>{const late=o.status==='Sold'&&o.shipBy&&o.shipBy<day(),i=item(o.sku);return `<div class="it act">${pic(i||o)}<button class="open" data-a="order" data-k="${esc(o.id)}"><span class="sku">${esc(o.sku)}</span><span class="nm">${esc(o.name)}</span><span class="soft">${tag(o.platform)}${esc([usd(o.price),o.qty>1&&'Qty '+o.qty,i?.loc&&o.status==='Sold'&&'Bin '+i.loc,!act&&o.status].filter(Boolean).join(' · '))}</span>${o.status==='Sold'&&o.shipBy?`<span class="${late?'hot':'soft'}" style="display:block">${late?'Late: was due ':'Ship by '}${nice(o.shipBy)}</span>`:''}</button><div class="end">${NEXT[o.status]?`<button data-a="next" data-k="${esc(o.id)}">${DO[o.status]}</button>`:nice(o.soldAt)}</div></div>`};
-const grp=(t,s,rows)=>rows.length?`<div class="grp"><h2>${t} (${rows.length})</h2><p class="soft" style="margin-bottom:10px">${s}</p>${rows.join('')}</div>`:'';
-
-const last=()=>{try{return +localStorage.getItem('lastBackup')||0}catch{return 0}},pickBk=`<label class="btn">Restore a backup<input type="file" class="bk" accept=".json,application/json"></label>`;
-function todo(){
- if(!items.length&&!orders.length){$('v-todo').innerHTML=`<div class="empty"><div class="bigtag"><b>JKT-0014</b><span>Example: the 14th item you added, a jacket</span></div><h2>Give your first item a SKU</h2><p>Add an item and it gets the next number, with letters for its category. No two items share a number. Write that SKU on the bag or box, and put it in your listing so every order leads you back to the right bin.</p><button class="go" data-a="add" ${ready.items?'':'disabled'}>Add first item</button><p class="soft">Moving from another phone?</p>${pickBk}</div>`;return}
- const by=s=>orders.filter(o=>o.status===s).sort((a,b)=>(a.shipBy||'9').localeCompare(b.shipBy||'9')||String(a.soldAt).localeCompare(String(b.soldAt)));
- const down=items.filter(i=>left(i)<=0).flatMap(i=>LS.filter(p=>i[p]).map(p=>iRow(i,`<button class="fill s-${p}" data-a="down" data-k="${esc(i.sku)}" data-p="${p}">${PL[p]} listing removed</button>`)));
- const h=grp('Take down now','Sold out, but still marked as listed. Remove these so nobody buys something you no longer have.',down)
- +grp('Ship','Sold and waiting to go out.',by('Sold').map(o=>oRow(o,1)))
- +grp('With the buyer','Shipped. Mark accepted once the buyer confirms or delivery is complete.',by('Shipped').map(o=>oRow(o,1)))
- +grp('Close out','Accepted. Close once the money reaches you.',by('Accepted').map(o=>oRow(o,1)))
- +grp('Ready to list','In stock, but not on any site yet.',items.filter(i=>left(i)>0&&!listed(i).length).map(i=>iRow(i)));
- const due=items.length>=5&&age(last()||1)>=14?`<div class="grp"><h2>Back up your stock</h2><p class="soft" style="margin-bottom:10px">${last()?'Your last backup was '+age(last())+' days ago.':'You haven’t made a backup yet.'} Everything is saved only on this device.</p><button data-a="backup">Save full backup</button></div>`:'';
- $('v-todo').innerHTML=due+h||'<h2>Nothing to do</h2><p class="soft">Everything in stock is listed and every order is closed.</p>'}
 
 const chips=(id,key,o)=>$(id).innerHTML=Object.entries(o).map(([k,[t,n]])=>`<button ${sc(k)} data-a="chip" data-key="${key}" data-v="${k}" aria-pressed="${S[key]===k}">${t} ${n}</button>`).join('');
 const hit=(q,...a)=>{const t=a.join(' ').toLowerCase();return q.toLowerCase().split(/\s+/).every(w=>t.includes(w))};
 const more=(n)=>n>S.n?`<button data-a="more">Show more (${n-S.n})</button>`:'';
+const over=i=>left(i)<=0?LS.filter(p=>i[p]):[];
+const last=()=>{try{return +localStorage.getItem('lastBackup')||0}catch{return 0}},pickBk=`<label class="btn">Restore a backup<input type="file" class="bk" accept=".json,application/json"></label>`;
 function stock(){
- const F={in:['In stock',i=>left(i)>0],un:['Not listed',i=>left(i)>0&&!listed(i).length],...Object.fromEntries(LS.map(p=>[p,[PL[p],i=>i[p]]])),multi:['On 2 or more',i=>listed(i).length>1],out:['Sold out',i=>left(i)<=0],all:['All',()=>true]};
+ const none=!items.length&&!orders.length;$('fdS').hidden=$('cS').hidden=none;
+ if(none){$('lS').innerHTML=`<div class="empty"><div class="bigtag"><b>JKT-0014</b><span>Example: the 14th item you added, a jacket</span></div><h2>Give your first item a SKU</h2><p>Add an item and it gets the next number, with letters for its category. No two items share a number. Write that SKU on the bag or box, and put it in your listing so every order leads you back to the right bin.</p><button class="go" data-a="add" ${ready.items?'':'disabled'}>Add first item</button><p class="soft">Moving from another phone?</p>${pickBk}</div>`;return}
+ const dn=items.filter(i=>over(i).length).length;if(S.fS==='down'&&!dn&&ready.items&&ready.orders)S.fS='in';
+ const F={in:['In stock',i=>left(i)>0],...(dn?{down:['Take down',i=>over(i).length>0]}:{}),un:['Not listed',i=>left(i)>0&&!listed(i).length],...Object.fromEntries(LS.map(p=>[p,[PL[p],i=>i[p]]])),multi:['On 2 or more',i=>listed(i).length>1],out:['Sold out',i=>left(i)<=0],all:['All',()=>true]};
  chips('cS','fS',Object.fromEntries(Object.entries(F).map(([k,[t,f]])=>[k,[t,items.filter(f).length]])));
  const s={new:(a,b)=>b.at-a.at,old:(a,b)=>a.at-b.at,sku:(a,b)=>(noOf(a.sku)||1e9)-(noOf(b.sku)||1e9)||a.sku.localeCompare(b.sku),loc:(a,b)=>(a.loc||'~').localeCompare(b.loc||'~',undefined,{numeric:true})}[S.sort];
- const r=items.filter(i=>F[S.fS][1](i)&&hit(S.qS,i.sku,i.name,i.brand,i.size,i.loc,i.notes,cats[i.cat])).sort(s);
- $('lS').innerHTML=r.slice(0,S.n).map(i=>iRow(i)).join('')+more(r.length)||'<p class="soft">No items match. Try another filter or search.</p>'}
+ const r=items.filter(i=>(F[S.fS]||F.in)[1](i)&&hit(S.qS,i.sku,i.name,i.brand,i.size,i.loc,i.notes,cats[i.cat])).sort(s);
+ const due=items.length>=5&&age(last()||1)>=14?`<div class="grp"><h2>Back up your stock</h2><p class="soft" style="margin-bottom:10px">${last()?'Your last backup was '+age(last())+' days ago.':'You haven’t made a backup yet.'} Everything is saved only on this device.</p><button data-a="backup">Save full backup</button></div>`:'';
+ $('lS').innerHTML=due+(S.fS==='down'?'<p class="soft" style="margin-bottom:10px">Sold out, but still marked as listed. Remove these so nobody buys something you no longer have.</p>':'')+r.slice(0,S.n).map(i=>S.fS==='down'?over(i).map(p=>iRow(i,`<button class="fill s-${p}" data-a="down" data-k="${esc(i.sku)}" data-p="${p}">${PL[p]} listing removed</button>`)).join(''):iRow(i)).join('')+more(r.length)||'<p class="soft">No items match. Try another filter or search.</p>'}
 function ords(){
  const F={open:['Open',o=>!!NEXT[o.status]],Closed:['Closed',o=>o.status==='Closed'],Cancelled:['Cancelled',o=>o.status==='Cancelled'],all:['All',()=>true]};
  chips('cO','fO',Object.fromEntries(Object.entries(F).map(([k,[t,f]])=>[k,[t,orders.filter(f).length]])));
  const at=orders.filter(F[S.fO][1]);chips('cP','pO',Object.fromEntries(['any',...LS].map(p=>[p,[PL[p]||'All sites',p==='any'?at.length:at.filter(o=>o.platform===p).length]])));
- const r=at.filter(o=>(S.pO==='any'||o.platform===S.pO)&&hit(S.qO,o.sku,o.name,o.buyer,o.ref,o.track,PL[o.platform])).sort((a,b)=>String(b.soldAt).localeCompare(String(a.soldAt))||b.at-a.at);
+ const r=at.filter(o=>(S.pO==='any'||o.platform===S.pO)&&hit(S.qO,o.sku,o.name,o.buyer,o.ref,o.track,PL[o.platform])).sort((a,b)=>(S.fO==='open'?ST.indexOf(a.status)-ST.indexOf(b.status)||(a.status==='Sold'?(a.shipBy||'9').localeCompare(b.shipBy||'9'):0):0)||String(b.soldAt).localeCompare(String(a.soldAt))||b.at-a.at);
  $('lO').innerHTML=r.slice(0,S.n).map(o=>oRow(o)).join('')+more(r.length)||'<p class="soft">No orders here yet. Use Record sale when something sells.</p>'}
 const b2=k=>{const p=Object.keys(PL).find(p=>PL[p]===k&&p!=='other');return p?'fill s-'+p:''};
 const bars=(m)=>{const e=Object.entries(m).sort((a,b)=>b[1]-a[1]),x=Math.max(1,...e.map(y=>Math.abs(y[1])));return e.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><i class="${b2(k)}" style="width:${Math.max(0,v)/x*100}%"></i><b>${usd(v)}</b></div>`).join('')};
@@ -280,12 +271,16 @@ function nums(){
  <div class="grp"><h2>On the shelf now</h2><div class="figs"><div><b>${sum(inn,left)}</b>Units in stock</div><div><b>${usd(sum(inn,i=>left(i)*(i.cost||0)))}</b>What you paid</div><div><b>${usd(sum(inn,i=>left(i)*(ask(i)[0]||0)))}</b>Asking price, at the lowest listed</div></div></div>
  ${old.length?`<div class="grp"><h2>In stock 60 days or more (${old.length})</h2><p class="soft" style="margin-bottom:10px">Consider a price drop or a fresh listing.</p>${old.slice(0,20).map(i=>iRow(i)).join('')}</div>`:''}
  <div class="grp"><h2>Back up</h2><p class="soft" style="margin-bottom:10px">Everything is saved only on this device. A full backup includes photos and can be restored on any phone or computer. ${last()?'Last backup: '+nice(day(new Date(last())))+'.':'<span class="hot">No backup yet.</span>'}</p><div class="row" style="margin-bottom:22px"><button class="go" data-a="backup">Save full backup</button>${pickBk}</div><p class="soft" style="margin-bottom:10px">Spreadsheet copies, for Excel or Google Sheets. These can’t be restored.</p><div class="row"><button data-a="csv" data-v="items">${dl?'Download':'Copy'} stock</button><button data-a="csv" data-v="orders">${dl?'Download':'Copy'} orders</button><button data-a="csv" data-v="expenses">${dl?'Download':'Copy'} expenses</button></div></div>`}
+// A refresh comes back to the same tab and filters. Opening the app fresh starts on Stock.
+const KEEP={tab:['stock','orders','exp','nums'],fS:['in','down','un',...LS,'multi','out','all'],fO:['open','Closed','Cancelled','all'],pO:['any',...LS],per:['month','year','all'],sort:['new','old','sku','loc']};
+const recall=()=>{try{const v=JSON.parse(sessionStorage.getItem('view'))||{};for(const k in KEEP)if(KEEP[k].includes(v[k]))S[k]=v[k]}catch{}};
 function draw(){
- for(const t of ['todo','stock','orders','exp','nums'])$('v-'+t).hidden=S.tab!==t;
+ try{sessionStorage.setItem('view',JSON.stringify(Object.fromEntries(Object.keys(KEEP).map(k=>[k,S[k]]))))}catch{}
+ for(const t of ['stock','orders','exp','nums'])$('v-'+t).hidden=S.tab!==t;
  document.querySelectorAll('nav button').forEach(b=>b.dataset.v===S.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
- ({todo,stock,orders:ords,exp:expenses,nums})[S.tab]();
+ ({stock,orders:ords,exp:expenses,nums})[S.tab]();
  const on=S.tab==='stock'?S.fS:S.tab==='orders'?S.pO:'',H=document.querySelector('header');LS.includes(on)?H.className='s-'+on:H.removeAttribute('class');
- if(ready.items&&ready.orders){const u=items.reduce((a,i)=>a+Math.max(0,left(i)),0),s=orders.filter(o=>o.status==='Sold').length;$('sum').textContent=items.length?`${u} in stock, ${s} to ship`:'All your listings in one place'}}
+ if(ready.items&&ready.orders){const u=items.reduce((a,i)=>a+Math.max(0,left(i)),0),s=orders.filter(o=>o.status==='Sold').length,t=items.reduce((a,i)=>a+over(i).length,0);$('sum').textContent=items.length?`${u} in stock, ${s} to ship${t?`, ${t} to take down`:''}`:'All your listings in one place'}}
 
 /* sheets */
 const inp=(n,l,a='',c='')=>`<label class="${c}">${l}<input name="${n}" id="f-${n}" ${a}></label>`,mon='type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00"',cnt='type="number" inputmode="numeric" step="1" min="1"';
@@ -372,7 +367,7 @@ async function save(f){
   const gone=free-q<=0;let msg='Sale saved';
   if(gone&&i[v.platform])await db.doc('items/'+s).update({[v.platform]:false});
   const rest=gone?LS.filter(p=>p!==v.platform&&i[p]):[];if(rest.length)msg='Sold out. Take it down now on: '+rest.map(p=>PL[p]).join(', ')+'.';
-  close();S.tab='todo';draw();scrollTo(0,0);say(msg)}}
+  close();S.tab=rest.length?'stock':'orders';if(rest.length)S.fS='down';else{S.fO='open';S.pO='any'}S.qS=S.qO=$('qS').value=$('qO').value='';draw();scrollTo(0,0);say(msg)}}
 
 const csv=(w)=>{const q=x=>{x=x==null?'':String(x);if(/^[=+@\t]|^-(?!\d)/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"'};
  const R=w==='expenses'?[['Date','What','Type','Store','Cost','Notes'],...exps.map(e=>[e.date,e.name,e.type,e.store,e.amount,e.notes])]:w==='items'?[['SKU','Name','Category','Brand','Size','Bin','Paid each','Usual price',...LS.map(p=>PL[p]+' price'),'Total quantity','In stock',...LS.map(p=>'On '+PL[p]),'Added','Notes'],...items.map(i=>[i.sku,i.name,cats[i.cat],i.brand,i.size,i.loc,i.cost,i.price,...LS.map(p=>i.prices?.[p]),i.qty,left(i),...LS.map(p=>i[p]?'Yes':'No'),day(new Date(i.at)),i.notes])]:[['SKU','Name','Site','Status','Sale total','Quantity','Fees','Postage','Item cost','Profit','Date sold','Ship by','Buyer','Order number','Tracking'],...orders.map(o=>[o.sku,o.name,PL[o.platform],o.status,o.price,o.qty,o.fees,o.post,cost(o),o.status==='Cancelled'?'':profit(o).toFixed(2),o.soldAt,o.shipBy,o.buyer,o.ref,o.track])];
@@ -405,7 +400,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='f-photo')file=
 document.addEventListener('pointerdown',()=>{if(!undo)$('toast').hidden=true},true);
 const note=t=>{$('note').hidden=!t;$('noteT').textContent=t||''};
 async function start(d){
- if(d&&d.tab)S={...S,...d};const back=S.sheet&&{...S.sheet,draft:S.draft};S.sheet=null;for(const i of ['qS','qO','qE','sort'])$(i).value=S[i];draw();
+ if(d&&d.tab)S={...S,...d};else recall();if(!KEEP.tab.includes(S.tab))S.tab='stock';const back=S.sheet&&{...S.sheet,draft:S.draft};S.sheet=null;for(const i of ['qS','qO','qE','sort'])$(i).value=S[i];draw();
  const slow=setTimeout(()=>note('Your saved stock can’t be reached yet. Still trying.'),10000);
  db=await claude.use('db');if(!db){clearTimeout(slow);$('sum').textContent='Storage isn’t available';return note('This browser is blocking storage. Turn off private browsing, then open the app again.')}
  const fail=()=>{clearTimeout(slow);$('bAdd').disabled=$('bSale').disabled=$('bExp').disabled=true;note('The connection to your saved stock was lost. Close this page and open it again.')};
